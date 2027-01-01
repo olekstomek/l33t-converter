@@ -16,6 +16,14 @@ test('keeps case when upper is off', () => {
   assert.equal(decode('M345ur3 17', { upper: false }).text, 'Measure it');
 });
 
+test('digit-only words take their case from the whole text when upper is off', () => {
+  const decodeText = (text) => decode(text, { upper: false }).text;
+  assert.equal(decodeText('75'), 'TS');
+  assert.equal(decodeText('75 H'), 'TS H');
+  assert.equal(decodeText('75 h'), 'ts h');
+  assert.equal(decodeText('15 7H3 m3'), 'is THE me');
+});
+
 test('Polish letters change only on request', () => {
   assert.equal(encode('Mądrość'), 'MĄDR0ŚĆ');
   assert.equal(encode('Mądrość', { polish: true }), 'M4DR05Ć');
