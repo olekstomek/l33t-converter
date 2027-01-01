@@ -15,12 +15,15 @@ body {
   overflow-x: clip;
 }
 main { max-width: 1240px; margin: auto; padding: clamp(20px, 4vw, 48px) max(5vw, 16px); }
-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 20px; margin-bottom: 12px; font-size: 14px; }
-nav a, nav button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; color: inherit; text-underline-offset: 4px; }
+/* Only the drawn triangle is clickable, not the whole square around it. */
+.corner { position: absolute; top: 0; right: 0; width: 80px; height: 80px; pointer-events: none; }
+.corner svg { display: block; fill: var(--ink); }
+.corner path { pointer-events: auto; }
+.cat { fill: var(--ground); }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-bottom: 12px; font-size: 14px; }
+nav button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; color: inherit; text-underline-offset: 4px; }
 nav button:hover:not(:disabled) { background: none; color: inherit; text-decoration: underline; }
 nav [aria-pressed=true] { font-weight: 700; }
-nav a:hover { text-decoration-thickness: 2px; }
-nav [data-lang=en] { margin-right: auto; }
 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
 h1 { margin: 0; font-size: clamp(28px, 4vw, 44px); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
 h2 { margin: 0; font-size: 20px; }

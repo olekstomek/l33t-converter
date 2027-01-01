@@ -59,3 +59,7 @@ The page is then served at `https://olekstomek.github.io/l33t-converter/`.
 ## Feedback
 
 Report problems in [Issues](https://github.com/olekstomek/l33t-converter/issues).
+
+## License
+
+[MIT](LICENSE). The corner ribbon comes from [GitHub Corners](https://github.com/tholman/github-corners), also under MIT: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

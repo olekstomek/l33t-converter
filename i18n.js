@@ -2,9 +2,8 @@ const STRINGS = {
   pl: {
     title: 'Litery na cyfry',
     description: 'Konwerter, który zamienia litery na podobne do nich cyfry (A na 4, E na 3) i odczytuje taki tekst z powrotem.',
-    links: 'Język i projekt',
-    repo: 'Repo',
-    issues: 'Zgłoś problem',
+    language: 'Język',
+    repo: 'Repozytorium na GitHubie',
     heading: 'Litery na cyfry i z powrotem',
     direction: 'Kierunek zamiany',
     encode: 'Litery na cyfry',
@@ -34,9 +33,8 @@ const STRINGS = {
   en: {
     title: 'Letters to digits',
     description: 'A converter that swaps letters for look-alike digits (A to 4, E to 3) and reads such text back.',
-    links: 'Language and project',
-    repo: 'Repo',
-    issues: 'Report a problem',
+    language: 'Language',
+    repo: 'Repository on GitHub',
     heading: 'Letters to digits and back',
     direction: 'Conversion direction',
     encode: 'Letters to digits',
