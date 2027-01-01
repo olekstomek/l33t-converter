@@ -80,6 +80,7 @@ textarea:focus-visible { outline: 0; box-shadow: 0 3px 0 var(--ink); }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.symbol { white-space: nowrap; }
 #result.long { display: block; font-size: 18px; line-height: 1.5; text-align: start; }
 .copy { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 8px 20px 24px; }
 #copied:not(:empty) { margin: 0 8px; }

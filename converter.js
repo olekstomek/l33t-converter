@@ -45,6 +45,7 @@ const Converter = (() => {
     return {
       toSymbol: new Map(pairs),
       toLetter,
+      pieces: new RegExp([...symbols, String.raw`[\s\S]`].join('|'), 'gu'),
       coded: new RegExp([...symbols, '[0-9]+'].join('|'), 'g'),
       word: new RegExp(`(?:${unit})+`, 'gu'),
       token: new RegExp(
@@ -81,7 +82,10 @@ const Converter = (() => {
     return { text: upper ? result.toUpperCase() : result, numbers };
   }
 
-  return { PAIRS, EXTENDED_PAIRS, encode, decode };
+  // Encoded text cut into symbols and other characters, none of which may be split between lines.
+  const split = (text, { extended = false } = {}) => text.match((extended ? EXTENDED : BASIC).pieces) ?? [];
+
+  return { PAIRS, EXTENDED_PAIRS, encode, decode, split };
 })();
 
 if (typeof module !== 'undefined') module.exports = Converter;

@@ -8,7 +8,8 @@ const Shirt = (() => {
   const FONT = { max: 96, min: 24, step: 4 };
   const MAX_HEIGHT = 13000; // mobile Safari limits a canvas to about 16.7 million pixels
 
-  function wrap(text, width, measure) {
+  // `split` cuts a word too long for a line into the pieces that must stay whole.
+  function wrap(text, width, measure, split = Array.from) {
     return text.split('\n').flatMap((paragraph) => {
       const lines = [];
       let line = '';
@@ -19,12 +20,12 @@ const Shirt = (() => {
         }
         if (line) lines.push(line);
         line = '';
-        for (const char of word.trimStart()) {
-          if (line && measure(line + char) > width) {
+        for (const piece of split(word.trimStart())) {
+          if (line && measure(line + piece) > width) {
             lines.push(line);
             line = '';
           }
-          line += char;
+          line += piece;
         }
       }
       return [...lines, line];
@@ -33,11 +34,11 @@ const Shirt = (() => {
 
   /* The largest font that fits the square picture. Text too long even for the
      smallest font makes the picture taller; null means it would be too tall. */
-  function layout(text, measureAt) {
+  function layout(text, measureAt, split) {
     const room = SIZE - TEXT.top - TEXT.bottom;
     const ownLines = text.split('\n').length;
     const fit = (font) => {
-      const lines = wrap(text, TEXT.width, (part) => measureAt(font, part));
+      const lines = wrap(text, TEXT.width, (part) => measureAt(font, part), split);
       return { font, lines, needed: lines.length * font * LINE };
     };
     // The smallest font goes first: if it does not fit, no other size has to be tried.
@@ -55,7 +56,7 @@ const Shirt = (() => {
   }
 
   // Colors, font and collar come from the shirt on the page, so both always look the same.
-  function draw(text, shirt) {
+  function draw(text, shirt, split) {
     const style = getComputedStyle(shirt);
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
@@ -63,7 +64,7 @@ const Shirt = (() => {
     const plan = layout(text, (size, part) => {
       setFont(size);
       return ctx.measureText(part).width;
-    });
+    }, split);
     if (!plan) return null;
 
     canvas.width = SIZE;

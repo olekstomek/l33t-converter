@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { EXTENDED_PAIRS, encode, decode } = require('../converter.js');
+const { EXTENDED_PAIRS, encode, decode, split } = require('../converter.js');
 
 const PLAIN = 'THE MEASURE\nOF INTELLIGENCE\nIS THE ABILITY\nTO CHANGE.\n\nALBERT EINSTEIN';
 const PRINT = '7H3 M345UR3\n0F 1N73LL163NC3\n15 7H3 481L17Y\n70 CH4N63.\n\n4L83R7 31N5731N';
@@ -98,4 +98,20 @@ test('extended mode reads 2 as Z and still keeps numbers', () => {
 
 test('basic mode leaves extended symbols alone', () => {
   assert.equal(decode('|3 [_] (-)').text, '|E [_] (-)');
+});
+
+// Known limits, described on the page and in the README.
+test('punctuation that looks like a part of a symbol is read as a letter', () => {
+  const back = (text) => decode(encode(text, extended), extended).text;
+  assert.equal(back('A[B'), 'ACB');
+  assert.equal(back('A_B'), 'AJE');
+  assert.equal(back('MAX_RETRY'), 'MAXJZETRY');
+  assert.equal(back('SNAKE_CASE'), 'SNAKE_CASE');
+});
+
+test('splitting keeps extended symbols whole', () => {
+  assert.deepEqual(split(encode('kg fox\n👋u', extended), extended), ['|<', '6', ' ', '|=', '0', '><', '\n', '👋', '[_]']);
+  assert.deepEqual(split('|<👋'), ['|', '<', '👋']);
+  assert.deepEqual(split('', extended), []);
+  for (const [, symbol] of EXTENDED_PAIRS) assert.deepEqual(split(symbol, extended), [symbol]);
 });

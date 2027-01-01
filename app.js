@@ -113,13 +113,35 @@
     if (focused) [...$('chips').children].find((chip) => chip.dataset.word === focused)?.focus();
   }
 
+  // Only letters turned into extended symbols have pieces longer than one character.
+  const split = (text) => Converter.split(text, { extended: $('extended').checked && !decoding() });
+
+  // The stylesheet keeps each symbol on one line. All of it sits in one element, because #result is a grid.
+  function renderResult(text) {
+    const print = document.createElement('span');
+    let plain = '';
+    split(text).forEach((piece) => {
+      if ([...piece].length === 1) {
+        plain += piece;
+        return;
+      }
+      const symbol = document.createElement('span');
+      symbol.className = 'symbol';
+      symbol.textContent = piece;
+      print.append(plain, symbol);
+      plain = '';
+    });
+    print.append(plain);
+    result.replaceChildren(print);
+  }
+
   function render() {
     const upper = $('upper').checked;
     const extended = $('extended').checked;
     const converted = decoding()
       ? Converter.decode(source.value, { upper, flip, extended })
       : { text: Converter.encode(source.value, { upper, polish: $('polish').checked, extended }), numbers: new Map() };
-    result.textContent = converted.text;
+    renderResult(converted.text);
     result.classList.toggle('long', converted.text.length > 160);
     ['copy', 'share', 'download'].forEach((id) => { $(id).disabled = !converted.text; });
     $('polish-option').hidden = decoding();
@@ -184,7 +206,7 @@
   }
 
   async function download() {
-    const canvas = Shirt.draw(result.textContent, document.querySelector('.shirt'));
+    const canvas = Shirt.draw(result.textContent, document.querySelector('.shirt'), split);
     const blob = canvas && await new Promise((resolve) => { canvas.toBlob(resolve); });
     if (!blob) {
       say('downloadFailed');

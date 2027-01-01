@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { wrap, layout } = require('../shirt.js');
+const { encode, split } = require('../converter.js');
 
 const byLength = (text) => text.length;
 const measureAt = (font, text) => text.length * font * 0.7;
@@ -26,4 +27,16 @@ test('text that does not fit at the smallest font is measured only at that size'
     return measureAt(font, text);
   });
   assert.deepEqual([...sizes], [24]);
+});
+
+test('a word that is too long is never split inside an extended symbol', () => {
+  const pieces = (word) => split(word, { extended: true });
+  const word = encode('kxbdfhklmnpqruvwxy', { extended: true });
+  for (let width = 4; width < word.length; width += 1) {
+    const lines = wrap(word, width, byLength, pieces);
+    assert.ok(lines.every((line) => line.length <= width));
+    assert.deepEqual(lines.flatMap(pieces), pieces(word), `width ${width}`);
+  }
+  assert.deepEqual(wrap('|<|<', 3, byLength, pieces), ['|<', '|<']);
+  assert.deepEqual(layout(word, (font, text) => text.length * font, pieces).lines.flatMap(pieces), pieces(word));
 });

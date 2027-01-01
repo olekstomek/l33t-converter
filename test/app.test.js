@@ -245,3 +245,15 @@ test('extended mode is off by default and is kept in storage and in a link', () 
   assert.equal(page.input(), 'Zoo club');
   assert.equal(open(page.stored(), '#text=Bob&mode=encode').result(), '808');
 });
+
+test('every extended symbol in the result is kept on one line', () => {
+  const page = open();
+  const symbols = () => [...page.$('result').querySelectorAll('.symbol')].map((el) => el.textContent);
+  page.click('extended');
+  page.type('Kod fox_1');
+  assert.deepEqual(symbols(), ['|<', '|)', '|=', '><']);
+  assert.equal(page.result(), '|<0|) |=0><_1');
+  assert.match(read('style.css'), /\.symbol \{ white-space: nowrap; \}/);
+  page.click('mode-decode');
+  assert.deepEqual(symbols(), []);
+});
