@@ -44,7 +44,7 @@ test('ambiguous numbers are reported and can be kept', () => {
 test('dates, times and amounts stay numbers unless flipped', () => {
   for (const text of [
     '2027-01-15', '15.01.2027', '1/5/2027', '10:45', '10:45-11:30', '10:45:00', '15.00', '1 500,00', '1,500.00',
-    '15 ZŁ', '1 500 PLN', '$15', '100%', '(15.00).',
+    '15 ZŁ', '1 500 PLN', '$15', '100%', '(15.00).', '15,5%', '$1.5', '1 500,5 PLN',
   ]) assert.equal(decode(text).text, text);
   const { text, numbers } = decode('2027-01-15, 10:45', { flip: new Set(['10:45']) });
   assert.equal(text, '2027-01-15, IO:AS');
@@ -53,6 +53,7 @@ test('dates, times and amounts stay numbers unless flipped', () => {
 });
 
 test('words next to punctuation are not mistaken for dates, times or amounts', () => {
+  assert.equal(decode('3.5').text, 'E.S');
   assert.equal(decode(encode('E.G. SO-SO, IS IT? TO BEE: GO. BIG:BOSS')).text, 'E.G. SO-SO, IS IT? TO BEE: GO. BIG:BOSS');
 });
 

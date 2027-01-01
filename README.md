@@ -24,7 +24,7 @@ A small web page that swaps letters for look-alike digits (leetspeak) and reads 
 
 - A run of digits containing 2 or 9 (e.g. `2027`) stays a number, because those digits have no letter.
 - A word made only of digits is ambiguous (`15` is `IS` or fifteen). It becomes a word by default, and one click on the page keeps it as a number.
-- Dates (`2027-01-15`), times (`10:45`) and amounts (`15.00`, `15 zł`, `100%`) stay numbers by default, and one click converts them.
+- Dates (`2027-01-15`), times (`10:45`) and amounts (`15.00`, `15 zł`, `15,5%`) stay numbers by default, and one click converts them.
 - Digits carry no letter case (`TS` and `ts` both become `75`). With "Uppercase" off, a word that contains letters follows its own letters, and a word made only of digits follows the whole text: lowercase if the text has any lowercase letter (`75 h` → `ts h`), uppercase otherwise (`75` → `TS`).
 - Converting Polish Ą, Ę, Ó, Ś is off by default, because it loses the diacritics.
 

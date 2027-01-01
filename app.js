@@ -5,8 +5,9 @@
   const source = $('source');
   const result = $('result');
   const flip = new Set(); // numbers the user switched from their default reading
+  let numbers = new Map(); // ambiguous numbers in the current text
   // Both sides of the last direction change, so that changing back restores the original text.
-  // Editing the text drops it.
+  // Editing the text drops it. `derived` marks letters that came from the digits, not from the user.
   let link = null;
   // True while showing text from a link, which must not replace the reader's own saved text.
   let fromUrl = false;
@@ -18,6 +19,9 @@
     flip.clear();
     words.forEach((word) => flip.add(word));
   };
+  // Choices for numbers no longer in the text wait in `flip` in case the user retypes them,
+  // but must not be saved or shared.
+  const currentFlip = () => [...flip].filter((word) => numbers.has(word));
   const decoding = () => $('mode-decode').checked;
 
   function load() {
@@ -30,7 +34,7 @@
   function save() {
     try {
       localStorage.setItem(STORE, JSON.stringify(fromUrl ? { ...load(), lang } : {
-        lang, text: source.value, decode: decoding(), upper: $('upper').checked, polish: $('polish').checked, flip: [...flip], link,
+        lang, text: source.value, decode: decoding(), upper: $('upper').checked, polish: $('polish').checked, flip: currentFlip(), link,
       }));
     } catch { /* same as above */ }
   }
@@ -46,8 +50,8 @@
     $(saved?.decode === true ? 'mode-decode' : 'mode-encode').checked = true;
     $('upper').checked = saved?.upper !== false;
     $('polish').checked = saved?.polish === true;
-    if (isWords(saved?.flip)) setFlip(saved.flip);
-    if (isLink(saved?.link)) link = saved.link;
+    setFlip(isWords(saved?.flip) ? saved.flip : []);
+    link = isLink(saved?.link) ? saved.link : null;
   }
 
   const page = () => location.href.split('#')[0];
@@ -58,14 +62,19 @@
     const params = new URLSearchParams({ text: source.value });
     if (!$('upper').checked) params.set('upper', '0');
     if ($('polish').checked) params.set('polish', '1');
-    if (decoding()) flip.forEach((word) => params.append('flip', word));
+    if (decoding()) currentFlip().forEach((word) => params.append('flip', word));
     params.set('mode', decoding() ? 'decode' : 'encode');
     return `${page()}#${params}`;
   }
 
   function openUrl() {
     const params = new URLSearchParams(location.hash.slice(1));
-    if (!params.get('text')) return;
+    if (!params.get('text')) {
+      // Going back from a link brings back the reader's own text.
+      if (fromUrl) restore();
+      fromUrl = false;
+      return;
+    }
     fromUrl = true;
     link = null;
     source.value = params.get('text');
@@ -87,7 +96,7 @@
     $('copied').textContent = '';
   }
 
-  function renderNumbers(numbers) {
+  function renderNumbers() {
     $('numbers').hidden = numbers.size === 0;
     const focused = document.activeElement?.dataset?.word;
     $('chips').replaceChildren(...[...numbers].map(([word, { letters, kept }]) => {
@@ -110,7 +119,8 @@
     result.classList.toggle('long', converted.text.length > 160);
     ['copy', 'share', 'download'].forEach((id) => { $(id).disabled = !converted.text; });
     $('polish-option').hidden = decoding();
-    renderNumbers(converted.numbers);
+    numbers = converted.numbers;
+    renderNumbers();
     save();
   }
 
@@ -133,8 +143,8 @@
       source.value = link.digits;
       setFlip(link.flip);
     } else {
-      if (!link) link = { letters: to, digits: from, options: options() };
-      link.flip = [...flip];
+      if (!link || link.derived) link = { letters: to, digits: from, options: options(), derived: true };
+      link.flip = currentFlip();
       source.value = link.letters;
       flip.clear();
     }
