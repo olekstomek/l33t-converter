@@ -52,6 +52,20 @@ test('dates, times and amounts stay numbers unless flipped', () => {
   assert.deepEqual(numbers.get('10:45'), { letters: 'IO:AS', kept: false });
 });
 
+test('amounts stay numbers when their currency code was converted too', () => {
+  const text = '15 EUR, 1 500 USD, 15.00 GBP, 15 PLN, 15 ZŁ (29 EUR)';
+  for (const extended of [false, true]) {
+    assert.equal(decode(encode(text, { extended }), { extended }).text, text);
+    assert.equal(decode(encode('15 eur', { extended, upper: false }) + ' x', { extended, upper: false }).text, '15 eur x');
+  }
+  assert.equal(decode(encode('15 zł', { extended: true, polish: true }), { extended: true }).text, '15 ZL');
+  assert.equal(decode(encode('SIEUR')).text, 'SIEUR');
+  const { text: flipped, numbers } = decode('15 3UR 29 3UR', { flip: new Set(['15 3UR']) });
+  assert.equal(flipped, 'IS EUR 29 EUR');
+  assert.deepEqual([...numbers], [['15 3UR', { letters: 'IS EUR', kept: false }]]);
+  assert.equal(decode('15 3UR0P3').text, 'IS EUROPE');
+});
+
 test('words next to punctuation are not mistaken for dates, times or amounts', () => {
   assert.equal(decode('3.5').text, 'E.S');
   assert.equal(decode(encode('E.G. SO-SO, IS IT? TO BEE: GO. BIG:BOSS')).text, 'E.G. SO-SO, IS IT? TO BEE: GO. BIG:BOSS');

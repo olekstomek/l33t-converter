@@ -25,31 +25,39 @@ const Converter = (() => {
 
   // Dates, times and amounts. Kept narrow, so that 3.6. is still read as E.G.
   const WHOLE = String.raw`(?:\d{1,3}(?:[ \u00a0.,]\d{3}){1,4}|\d+)`;
-  const FORMATTED = [
+  const CURRENCIES = ['ZŁ', 'ZL', 'PLN', 'EUR', 'USD', 'GBP'];
+  const formats = (currency) => [
     String.raw`\d{4}-\d{2}-\d{2}`,
     String.raw`\d{1,2}(?<sep>[./-])\d{1,2}\k<sep>\d{4}`,
     String.raw`(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?`,
     String.raw`[$€£][ \u00a0]?${WHOLE}(?:[.,]\d{1,2})?`,
-    String.raw`${WHOLE}(?:[.,]\d{1,2})?[ \u00a0]?(?:zł|PLN|EUR|USD|GBP|[$€£%])`,
+    String.raw`${WHOLE}(?:[.,]\d{1,2})?[ \u00a0]?(?<currency>${currency}|[$€£%])`,
     String.raw`${WHOLE}[.,]\d{2}`,
   ].join('|');
 
+  const escape = (symbol) => symbol.replace(/[\\^|()[\]]/g, String.raw`\$&`);
+
   function alphabet(pairs) {
+    const toSymbol = new Map(pairs);
     const toLetter = new Map(pairs.map(([letter, symbol]) => [symbol, letter]));
     // Symbols other than digits, longest first, so that [_] is read as U and not as C.
     const symbols = [...toLetter.keys()]
       .filter((symbol) => !/^[0-9]$/.test(symbol))
       .sort((a, b) => b.length - a.length)
-      .map((symbol) => symbol.replace(/[\\^|()[\]]/g, String.raw`\$&`));
+      .map(escape);
     const unit = [...symbols, CHAR].join('|');
+    // Converted text has converted currency codes too: 15 EUR becomes 15 3UR. They count only
+    // after a space, because without it they could be the end of a word.
+    const converted = CURRENCIES.map((code) => escape([...code].map((char) => toSymbol.get(char) ?? char).join('')));
+    const currency = [...CURRENCIES, String.raw`(?<=[ \u00a0])(?:${converted.join('|')})`].join('|');
     return {
-      toSymbol: new Map(pairs),
+      toSymbol,
       toLetter,
       pieces: new RegExp([...symbols, String.raw`[\s\S]`].join('|'), 'gu'),
       coded: new RegExp([...symbols, '[0-9]+'].join('|'), 'g'),
       word: new RegExp(`(?:${unit})+`, 'gu'),
       token: new RegExp(
-        String.raw`(?<!${CHAR}|\p{N}[.,:/])(?<formatted>${FORMATTED})(?!${unit}|[.,:/]\p{N})|(?:${unit})+`, 'giu'),
+        String.raw`(?<!${CHAR}|\p{N}[.,:/])(?<formatted>${formats(currency)})(?!${unit}|[.,:/]\p{N})|(?:${unit})+`, 'giu'),
     };
   }
 
@@ -72,12 +80,14 @@ const Converter = (() => {
       return word.replace(coded, (run) => (lower ? decodeRun(run).toLowerCase() : decodeRun(run)));
     };
     const result = source.replace(TOKEN, (token, ...args) => {
-      const { formatted } = args.at(-1);
+      const { formatted, currency } = args.at(-1);
       const letters = token.replace(WORD, decodeWord);
-      if (letters === token || !(formatted || /^[0-9]+$/.test(token))) return letters;
+      // In an amount only the number is kept; its currency code is still read as letters.
+      const number = currency ? token.slice(0, -currency.length) + currency.replace(WORD, decodeWord) : token;
+      if (letters === number || !(formatted || /^[0-9]+$/.test(token))) return letters;
       const kept = Boolean(formatted) !== flip.has(token);
       numbers.set(token, { letters, kept });
-      return kept ? token : letters;
+      return kept ? number : letters;
     });
     return { text: upper ? result.toUpperCase() : result, numbers };
   }
