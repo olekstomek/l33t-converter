@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Litery na cyfry</title>
+<meta name="description" content="Konwerter, który zamienia litery na podobne do nich cyfry (A na 4, E na 3) i odczytuje taki tekst z powrotem.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23131316'/%3E%3Ctext x='16' y='24' font-family='Verdana,sans-serif' font-weight='700' font-size='23' text-anchor='middle' fill='%23fff'%3E4%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <nav aria-label="Język i projekt" data-i18n-label="links">
+    <button type="button" id="lang-pl" lang="pl" data-lang="pl" aria-pressed="true">Polski</button>
+    <button type="button" id="lang-en" lang="en" data-lang="en" aria-pressed="false">English</button>
+    <a href="https://github.com/olekstomek/l33t-converter" data-i18n="repo">Repo</a>
+    <a href="https://github.com/olekstomek/l33t-converter/issues" data-i18n="issues">Zgłoś problem</a>
+  </nav>
+  <header>
+    <h1 data-i18n="heading">Litery na cyfry i z powrotem</h1>
+    <fieldset class="modes">
+      <legend class="sr" data-i18n="direction">Kierunek zamiany</legend>
+      <label><input type="radio" name="mode" id="mode-encode" value="encode" checked><span data-i18n="encode">Litery na cyfry</span></label>
+      <label><input type="radio" name="mode" id="mode-decode" value="decode"><span data-i18n="decode">Cyfry na litery</span></label>
+    </fieldset>
+  </header>
+
+  <div class="work">
+    <section class="source">
+      <div class="bar">
+        <label for="source" data-i18n="source">Twój tekst</label>
+        <button type="button" id="clear" data-i18n="clear">Wyczyść</button>
+      </div>
+      <textarea id="source" spellcheck="false" placeholder="Wpisz lub wklej tekst" data-i18n-placeholder="placeholder"></textarea>
+      <div class="options">
+        <label><input type="checkbox" id="upper" checked> <span data-i18n="upper">Wielkie litery</span></label>
+        <label id="polish-option"><input type="checkbox" id="polish"> <span data-i18n="polish">Zamieniaj też Ą, Ę, Ó, Ś</span></label>
+      </div>
+      <div id="numbers" hidden>
+        <p id="numbers-label" data-i18n="numbers">To może być liczba albo słowo. Kliknij, aby zmienić:</p>
+        <div id="chips" role="group" aria-labelledby="numbers-label"></div>
+      </div>
+    </section>
+
+    <section class="shirt" aria-label="Wynik" data-i18n-label="result">
+      <svg viewBox="0 0 300 60" aria-hidden="true"><path class="hole" d="M62 0C76 62 224 62 238 0Z"/><path class="rib" d="M56 0C70 74 230 74 244 0"/></svg>
+      <output id="result" for="source" aria-live="off"></output>
+      <div class="copy">
+        <button type="button" id="copy" data-i18n="copy">Kopiuj wynik</button>
+        <span id="copied" role="status"></span>
+      </div>
+    </section>
+  </div>
+
+  <section class="key">
+    <h2 data-i18n="key">Co na co</h2>
+    <ul id="pairs"></ul>
+    <p data-i18n="rules">Pozostałe litery się nie zmieniają. Liczby z cyfrą 2 lub 9, na przykład 2027, zostają liczbami, bo te cyfry nie mają swojej litery. Daty, godziny i kwoty też zostają liczbami, dopóki ich nie klikniesz.</p>
+    <p data-i18n="storage">Tekst i ustawienia zapisują się tylko w tej przeglądarce i nie są nigdzie wysyłane. „Wyczyść” usuwa zapisany tekst.</p>
+  </section>
+</main>
+<script src="converter.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
