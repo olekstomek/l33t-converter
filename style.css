@@ -69,7 +69,7 @@ textarea:focus-visible { outline: 0; box-shadow: 0 3px 0 var(--ink); }
 #result {
   flex: 1;
   display: grid;
-  align-content: center;
+  align-content: safe center; /* keeps the first lines reachable when the text overflows */
   max-height: 60vh;
   overflow-y: auto;
   padding: 16px 24px;

@@ -27,8 +27,8 @@ const Converter = (() => {
     String.raw`\d{4}-\d{2}-\d{2}`,
     String.raw`\d{1,2}(?<sep>[./-])\d{1,2}\k<sep>\d{4}`,
     String.raw`(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?`,
-    String.raw`[$€£][ \u00a0]?${WHOLE}(?:[.,]\d{2})?`,
-    String.raw`${WHOLE}(?:[.,]\d{2})?[ \u00a0]?(?:zł|PLN|EUR|USD|GBP|[$€£%])`,
+    String.raw`[$€£][ \u00a0]?${WHOLE}(?:[.,]\d{1,2})?`,
+    String.raw`${WHOLE}(?:[.,]\d{1,2})?[ \u00a0]?(?:zł|PLN|EUR|USD|GBP|[$€£%])`,
     String.raw`${WHOLE}[.,]\d{2}`,
   ].join('|');
   const TOKEN = new RegExp(

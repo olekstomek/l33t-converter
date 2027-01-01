@@ -27,6 +27,10 @@ function open(stored, hash = '') {
     input: () => $('source').value,
     result: () => $('result').textContent,
     hash: () => window.location.hash,
+    goTo: (hash) => new Promise((resolve) => {
+      window.addEventListener('hashchange', resolve, { once: true });
+      window.location.hash = hash;
+    }),
     copyLink: () => {
       $('share').click();
       return copied.slice(copied.indexOf('#'));
@@ -57,6 +61,20 @@ test('the original text and the number choices survive a reload and repeated cha
   assert.equal(page.result(), 'BOB HAS 15 CATS');
 });
 
+test('a number choice made after changing direction back and forth is not lost', () => {
+  const page = open();
+  page.click('mode-decode');
+  page.type('15 C475');
+  page.click('mode-encode');
+  page.click('mode-decode');
+  page.chip('15').click();
+  page.click('mode-encode');
+  assert.equal(page.input(), '15 CATS');
+  page.click('mode-decode');
+  assert.equal(page.input(), '15 C475');
+  assert.equal(page.result(), '15 CATS');
+});
+
 test('edited text is converted instead of restored', () => {
   const page = open();
   page.type('Bob');
@@ -82,6 +100,16 @@ test('replaced text does not stay in storage', () => {
   page.click('mode-decode');
   page.type('');
   assert.doesNotMatch(page.stored(), /secret|53CR37/i);
+});
+
+test('number choices for replaced text do not stay in storage or in a link', () => {
+  const page = open();
+  page.click('mode-decode');
+  page.type('1985-04-13');
+  page.chip('1985-04-13').click();
+  page.type('7H3 C47');
+  assert.doesNotMatch(page.stored(), /1985/);
+  assert.doesNotMatch(page.copyLink(), /1985/);
 });
 
 test('clear removes the text from storage', () => {
@@ -179,6 +207,19 @@ test('clearing text from a link brings back own text, clearing again removes it'
   const first = open(undefined, '#text=Bob&mode=encode');
   first.click('clear');
   assert.equal(first.input(), '');
+});
+
+test('going back from a link brings back own text', async () => {
+  const page = open();
+  page.click('mode-decode');
+  page.type('15 c475');
+  page.chip('15').click();
+  const stored = page.stored();
+  await page.goTo('#text=70&flip=70&mode=decode');
+  assert.equal(page.input(), '70');
+  await page.goTo('');
+  assert.equal(page.result(), '15 CATS');
+  assert.equal(page.stored(), stored);
 });
 
 test('an address without text is ignored', () => {
