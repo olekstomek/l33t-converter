@@ -18,3 +18,12 @@ test('short text gets the largest font and long text a taller picture', () => {
   assert.ok(long.height > 1200);
   assert.equal(layout('W0RD '.repeat(100000), measureAt), null);
 });
+
+test('text that does not fit at the smallest font is measured only at that size', () => {
+  const sizes = new Set();
+  layout('W0RD '.repeat(1000), (font, text) => {
+    sizes.add(font);
+    return measureAt(font, text);
+  });
+  assert.deepEqual([...sizes], [24]);
+});

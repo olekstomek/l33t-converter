@@ -27,7 +27,7 @@ const STRINGS = {
     downloadFailed: 'Nie udało się. Tekst może być za długi na obrazek.',
     key: 'Co na co',
     rules: 'Pozostałe litery się nie zmieniają. Liczby z cyfrą 2 lub 9, na przykład 2027, zostają liczbami, bo te cyfry nie mają swojej litery. Daty, godziny i kwoty też zostają liczbami, dopóki ich nie klikniesz.',
-    storage: 'Tekst i ustawienia zapisują się tylko w tej przeglądarce i nie są nigdzie wysyłane. „Wyczyść” usuwa zapisany tekst. Skopiowany link zawiera Twój tekst, więc przeczyta go każdy, kto dostanie ten link.',
+    storage: 'Tekst i ustawienia zapisują się tylko w tej przeglądarce i nie są nigdzie wysyłane. „Wyczyść” usuwa zapisany tekst. Gdy oglądasz tekst z linku, przywraca Twój. Skopiowany link zawiera Twój tekst, więc przeczyta go każdy, kto dostanie ten link.',
   },
   en: {
     title: 'Letters to digits',
@@ -57,7 +57,7 @@ const STRINGS = {
     downloadFailed: 'Download failed. The text may be too long for a picture.',
     key: 'What becomes what',
     rules: 'Other letters stay as they are. Numbers containing 2 or 9, such as 2027, stay numbers because those digits have no letter. Dates, times and amounts also stay numbers until you click them.',
-    storage: 'Your text and settings are saved only in this browser and are not sent anywhere. “Clear” removes the saved text. A copied link contains your text, so anyone who gets the link can read it.',
+    storage: 'Your text and settings are saved only in this browser and are not sent anywhere. “Clear” removes the saved text. While you are viewing text from a link, it brings back your own. A copied link contains your text, so anyone who gets the link can read it.',
   },
 };
 

@@ -143,11 +143,42 @@ test('opening a link keeps the saved text until something changes', () => {
   own.type('my own text');
   const page = open(own.stored(), '#text=Bob&mode=encode');
   assert.equal(page.result(), '808');
-  page.click('lang-en');
   assert.equal(page.stored(), own.stored());
   page.type('Bobby');
   assert.match(page.stored(), /Bobby/);
   assert.equal(page.hash(), '');
+});
+
+test('the language chosen on a page opened from a link is remembered', () => {
+  const own = open();
+  own.type('my own text');
+  const page = open(own.stored(), '#text=Bob&mode=encode');
+  page.click('lang-pl');
+  const next = open(page.stored());
+  assert.equal(next.$('lang-pl').getAttribute('aria-pressed'), 'true');
+  assert.equal(next.input(), 'my own text');
+
+  const first = open(undefined, '#text=Bob&mode=encode');
+  first.click('lang-pl');
+  assert.equal(open(first.stored()).$('lang-pl').getAttribute('aria-pressed'), 'true');
+});
+
+test('clearing text from a link brings back own text, clearing again removes it', () => {
+  const own = open();
+  own.click('mode-decode');
+  own.type('15 c475');
+  own.chip('15').click();
+  const page = open(own.stored(), '#text=70&flip=70&mode=decode');
+  page.click('clear');
+  assert.equal(page.result(), own.result());
+  assert.equal(page.stored(), own.stored());
+  assert.equal(page.hash(), '');
+  page.click('clear');
+  assert.equal(page.input(), '');
+
+  const first = open(undefined, '#text=Bob&mode=encode');
+  first.click('clear');
+  assert.equal(first.input(), '');
 });
 
 test('an address without text is ignored', () => {

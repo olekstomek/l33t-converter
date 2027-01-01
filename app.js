@@ -20,12 +20,19 @@
   };
   const decoding = () => $('mode-decode').checked;
 
+  function load() {
+    try {
+      return JSON.parse(localStorage.getItem(STORE));
+    } catch { /* storage may be blocked or broken; the page works without it */ }
+  }
+
+  // Text from a link is not saved, only the language.
   function save() {
     try {
-      localStorage.setItem(STORE, JSON.stringify({
+      localStorage.setItem(STORE, JSON.stringify(fromUrl ? { ...load(), lang } : {
         lang, text: source.value, decode: decoding(), upper: $('upper').checked, polish: $('polish').checked, flip: [...flip], link,
       }));
-    } catch { /* storage may be blocked; the page works without it */ }
+    } catch { /* same as above */ }
   }
 
   const isWords = (value) => Array.isArray(value) && value.every((word) => typeof word === 'string');
@@ -33,10 +40,7 @@
 
   // Stored data may be incomplete or come from another version, so every field is checked.
   function restore() {
-    let saved;
-    try {
-      saved = JSON.parse(localStorage.getItem(STORE));
-    } catch { /* same as above */ }
+    const saved = load();
     source.value = typeof saved?.text === 'string' ? saved.text : SAMPLE;
     if (Object.hasOwn(STRINGS, saved?.lang)) lang = saved.lang;
     $(saved?.decode === true ? 'mode-decode' : 'mode-encode').checked = true;
@@ -107,7 +111,7 @@
     ['copy', 'share', 'download'].forEach((id) => { $(id).disabled = !converted.text; });
     $('polish-option').hidden = decoding();
     renderNumbers(converted.numbers);
-    if (!fromUrl) save();
+    save();
   }
 
   // After a change the address no longer matches the text, and a reload would bring the old one back.
@@ -206,6 +210,8 @@
     source.value = '';
     flip.clear();
     link = null;
+    // Clearing text from a link brings back the reader's own text, if there is any.
+    if (fromUrl && typeof load()?.text === 'string') restore();
     update();
     source.focus();
   });

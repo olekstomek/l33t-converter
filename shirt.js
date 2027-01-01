@@ -36,16 +36,22 @@ const Shirt = (() => {
   function layout(text, measureAt) {
     const room = SIZE - TEXT.top - TEXT.bottom;
     const ownLines = text.split('\n').length;
-    for (let font = FONT.max; ; font -= FONT.step) {
+    const fit = (font) => {
       const lines = wrap(text, TEXT.width, (part) => measureAt(font, part));
-      const needed = lines.length * font * LINE;
+      return { font, lines, needed: lines.length * font * LINE };
+    };
+    // The smallest font goes first: if it does not fit, no other size has to be tried.
+    const { lines: smallest, needed: least } = fit(FONT.min);
+    if (least > room) {
+      const height = Math.ceil(least) + TEXT.top + TEXT.bottom;
+      return height <= MAX_HEIGHT ? { font: FONT.min, lines: smallest, height } : null;
+    }
+    for (let size = FONT.max; size > FONT.min; size -= FONT.step) {
+      const { font, lines, needed } = fit(size);
       const wrapped = lines.length > ownLines;
       if (needed <= room && (!wrapped || font <= WRAP_BELOW)) return { font, lines, height: SIZE };
-      if (font === FONT.min) {
-        const height = Math.ceil(needed) + TEXT.top + TEXT.bottom;
-        return height <= MAX_HEIGHT ? { font, lines, height } : null;
-      }
     }
+    return { font: FONT.min, lines: smallest, height: SIZE };
   }
 
   // Colors, font and collar come from the shirt on the page, so both always look the same.
