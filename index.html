@@ -44,7 +44,7 @@
 
     <section class="shirt" aria-label="Wynik" data-i18n-label="result">
       <svg viewBox="0 0 300 60" aria-hidden="true"><path class="hole" d="M62 0C76 62 224 62 238 0Z"/><path class="rib" d="M56 0C70 74 230 74 244 0"/></svg>
-      <output id="result" for="source"></output>
+      <output id="result" for="source" aria-live="off"></output>
       <div class="copy">
         <button type="button" id="copy" data-i18n="copy">Kopiuj wynik</button>
         <span id="copied" role="status"></span>
@@ -55,7 +55,8 @@
   <section class="key">
     <h2 data-i18n="key">Co na co</h2>
     <ul id="pairs"></ul>
-    <p data-i18n="rules">Pozostałe litery się nie zmieniają. Liczby z cyfrą 2 lub 9, na przykład 2027, zostają liczbami, bo te cyfry nie mają swojej litery.</p>
+    <p data-i18n="rules">Pozostałe litery się nie zmieniają. Liczby z cyfrą 2 lub 9, na przykład 2027, zostają liczbami, bo te cyfry nie mają swojej litery. Daty, godziny i kwoty też zostają liczbami, dopóki ich nie klikniesz.</p>
+    <p data-i18n="storage">Tekst i ustawienia zapisują się tylko w tej przeglądarce i nie są nigdzie wysyłane. „Wyczyść” usuwa zapisany tekst.</p>
   </section>
 </main>
 <script src="converter.js"></script>

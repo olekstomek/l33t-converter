@@ -91,7 +91,7 @@ textarea:focus-visible { outline: 0; box-shadow: 0 3px 0 var(--ink); }
 #pairs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; margin: 12px 0; padding: 0; list-style: none; }
 #pairs li { display: flex; align-items: baseline; justify-content: center; gap: 12px; padding: 12px 4px; background: var(--deep); font-size: 20px; }
 #pairs b { font-size: 34px; line-height: 1; }
-.key p { max-width: 68ch; margin: 0; }
+.key p { max-width: 68ch; margin: 0 0 12px; }
 
 @media (max-width: 800px) {
   .work { grid-template-columns: minmax(0, 1fr); }

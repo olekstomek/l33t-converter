@@ -36,9 +36,24 @@ test('numbers containing 2 or 9 stay numbers', () => {
 });
 
 test('ambiguous numbers are reported and can be kept', () => {
-  const { text, numbers } = decode('15 7H3 70', { keep: new Set(['15']) });
+  const { text, numbers } = decode('15 7H3 70', { flip: new Set(['15']) });
   assert.equal(text, '15 THE TO');
-  assert.deepEqual([...numbers], [['15', 'IS'], ['70', 'TO']]);
+  assert.deepEqual([...numbers], [['15', { letters: 'IS', kept: true }], ['70', { letters: 'TO', kept: false }]]);
+});
+
+test('dates, times and amounts stay numbers unless flipped', () => {
+  for (const text of [
+    '2027-01-15', '15.01.2027', '1/5/2027', '10:45', '10:45-11:30', '10:45:00', '15.00', '1 500,00', '1,500.00',
+    '15 ZŁ', '1 500 PLN', '$15', '100%', '(15.00).',
+  ]) assert.equal(decode(text).text, text);
+  const { text, numbers } = decode('2027-01-15, 10:45', { flip: new Set(['10:45']) });
+  assert.equal(text, '2027-01-15, IO:AS');
+  assert.deepEqual(numbers.get('2027-01-15'), { letters: '2027-OI-IS', kept: true });
+  assert.deepEqual(numbers.get('10:45'), { letters: 'IO:AS', kept: false });
+});
+
+test('words next to punctuation are not mistaken for dates, times or amounts', () => {
+  assert.equal(decode(encode('E.G. SO-SO, IS IT? TO BEE: GO. BIG:BOSS')).text, 'E.G. SO-SO, IS IT? TO BEE: GO. BIG:BOSS');
 });
 
 test('empty text, emoji and markup pass through', () => {

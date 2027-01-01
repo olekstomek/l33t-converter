@@ -6,11 +6,11 @@ A small web page that swaps letters for look-alike digits (leetspeak) and reads 
 
 ## Features
 
-- Converts as you type, in both directions. Changing the direction moves the result into the input.
+- Converts as you type, in both directions. Changing the direction moves the result into the input; changing back without editing restores your original text.
 - Copies the result with one click.
 - Turning off "Uppercase" leaves the case of unconverted letters as typed.
 - Available in Polish and English. The first visit follows the browser language.
-- Remembers your text and settings in the browser. Nothing is sent to a server.
+- Remembers your text and settings in the browser (`localStorage`). Nothing is sent to a server, but other pages on the same domain (such as other projects under the same `github.io` address) can read it. "Clear" removes the saved text.
 
 ## Mapping
 
@@ -22,12 +22,15 @@ A small web page that swaps letters for look-alike digits (leetspeak) and reads 
 
 - A run of digits containing 2 or 9 (e.g. `2027`) stays a number, because those digits have no letter.
 - A word made only of digits is ambiguous (`15` is `IS` or fifteen). It becomes a word by default, and one click on the page keeps it as a number.
+- Dates (`2027-01-15`), times (`10:45`) and amounts (`15.00`, `15 zł`, `100%`) stay numbers by default, and one click converts them.
 - Digits carry no letter case (`TS` and `ts` both become `75`). With "Uppercase" off, a word that contains letters follows its own letters, and a word made only of digits follows the whole text: lowercase if the text has any lowercase letter (`75 h` → `ts h`), uppercase otherwise (`75` → `TS`).
 - Converting Polish Ą, Ę, Ó, Ś is off by default, because it loses the diacritics.
 
 ## Running
 
-No build step or dependencies: open `index.html`. Tests: `node --test`.
+No build step or runtime dependencies: open `index.html`.
+
+Tests use jsdom: `npm ci`, then `npm test`. GitHub Actions runs them on every pull request and push to `master`.
 
 Interface texts for both languages are in `i18n.js`.
 

@@ -4,32 +4,44 @@
   const STORE = 'litery-na-cyfry';
   const source = $('source');
   const result = $('result');
-  const keep = new Set(); // digit-only words the user wants left as numbers
+  const flip = new Set(); // numbers the user switched from their default reading
+  // Both sides of the last direction change, so that changing back restores the original text.
+  // Editing the text drops it.
+  let link = null;
   let copyTimer;
   let lang = navigator.language.toLowerCase().startsWith('pl') ? 'pl' : 'en';
 
+  const options = () => `${$('upper').checked} ${$('polish').checked}`;
+  const setFlip = (words) => {
+    flip.clear();
+    words.forEach((word) => flip.add(word));
+  };
   const decoding = () => $('mode-decode').checked;
 
   function save() {
     try {
       localStorage.setItem(STORE, JSON.stringify({
-        lang, text: source.value, decode: decoding(), upper: $('upper').checked, polish: $('polish').checked, keep: [...keep],
+        lang, text: source.value, decode: decoding(), upper: $('upper').checked, polish: $('polish').checked, flip: [...flip], link,
       }));
     } catch { /* storage may be blocked; the page works without it */ }
   }
 
+  const isWords = (value) => Array.isArray(value) && value.every((word) => typeof word === 'string');
+  const isLink = (value) => ['letters', 'digits', 'options'].every((key) => typeof value?.[key] === 'string') && isWords(value.flip);
+
+  // Stored data may be incomplete or come from another version, so every field is checked.
   function restore() {
-    source.value = SAMPLE;
+    let saved;
     try {
-      const saved = JSON.parse(localStorage.getItem(STORE));
-      if (!saved) return;
-      if (Object.hasOwn(STRINGS, saved.lang)) lang = saved.lang;
-      source.value = saved.text;
-      $(saved.decode ? 'mode-decode' : 'mode-encode').checked = true;
-      $('upper').checked = saved.upper;
-      $('polish').checked = saved.polish;
-      saved.keep.forEach((word) => keep.add(word));
+      saved = JSON.parse(localStorage.getItem(STORE));
     } catch { /* same as above */ }
+    source.value = typeof saved?.text === 'string' ? saved.text : SAMPLE;
+    if (Object.hasOwn(STRINGS, saved?.lang)) lang = saved.lang;
+    $(saved?.decode === true ? 'mode-decode' : 'mode-encode').checked = true;
+    $('upper').checked = saved?.upper !== false;
+    $('polish').checked = saved?.polish === true;
+    if (isWords(saved?.flip)) setFlip(saved.flip);
+    if (isLink(saved?.link)) link = saved.link;
   }
 
   function translate() {
@@ -47,9 +59,8 @@
   function renderNumbers(numbers) {
     $('numbers').hidden = numbers.size === 0;
     const focused = document.activeElement?.dataset?.word;
-    $('chips').replaceChildren(...[...numbers].map(([word, letters]) => {
+    $('chips').replaceChildren(...[...numbers].map(([word, { letters, kept }]) => {
       const chip = document.createElement('button');
-      const kept = keep.has(word);
       chip.type = 'button';
       chip.dataset.word = word;
       chip.textContent = kept ? `${word} ${STRINGS[lang].kept}` : `${word} = ${letters}`;
@@ -62,7 +73,7 @@
   function render() {
     const upper = $('upper').checked;
     const converted = decoding()
-      ? Converter.decode(source.value, { upper, keep })
+      ? Converter.decode(source.value, { upper, flip })
       : { text: Converter.encode(source.value, { upper, polish: $('polish').checked }), numbers: new Map() };
     result.textContent = converted.text;
     result.classList.toggle('long', converted.text.length > 160);
@@ -72,10 +83,23 @@
     save();
   }
 
-  // Changing direction moves the result into the input, so the text can be converted straight back.
+  /* Changing direction moves the result into the input. If that text is not edited,
+     changing back restores the original, which the conversion alone can't do. */
   function changeMode() {
-    source.value = result.textContent;
-    keep.clear();
+    const from = source.value;
+    const to = result.textContent;
+    if (decoding()) {
+      if (link?.options !== options()) {
+        link = { letters: from, digits: to, flip: [], options: options() };
+      }
+      source.value = link.digits;
+      setFlip(link.flip);
+    } else {
+      if (!link) link = { letters: to, digits: from, options: options() };
+      link.flip = [...flip];
+      source.value = link.letters;
+      flip.clear();
+    }
     render();
   }
 
@@ -100,7 +124,10 @@
     return item;
   }));
 
-  source.addEventListener('input', render);
+  source.addEventListener('input', () => {
+    link = null;
+    render();
+  });
   $('upper').addEventListener('change', render);
   $('polish').addEventListener('change', render);
   $('mode-encode').addEventListener('change', changeMode);
@@ -108,14 +135,15 @@
   $('copy').addEventListener('click', copy);
   $('clear').addEventListener('click', () => {
     source.value = '';
-    keep.clear();
+    flip.clear();
+    link = null;
     render();
     source.focus();
   });
   $('chips').addEventListener('click', (event) => {
     const word = event.target.dataset.word;
     if (!word) return;
-    if (!keep.delete(word)) keep.add(word);
+    if (!flip.delete(word)) flip.add(word);
     render();
   });
 
