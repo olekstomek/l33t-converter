@@ -6,13 +6,14 @@
   const result = $('result');
   const keep = new Set(); // digit-only words the user wants left as numbers
   let copyTimer;
+  let lang = navigator.language.toLowerCase().startsWith('pl') ? 'pl' : 'en';
 
   const decoding = () => $('mode-decode').checked;
 
   function save() {
     try {
       localStorage.setItem(STORE, JSON.stringify({
-        text: source.value, decode: decoding(), upper: $('upper').checked, polish: $('polish').checked, keep: [...keep],
+        lang, text: source.value, decode: decoding(), upper: $('upper').checked, polish: $('polish').checked, keep: [...keep],
       }));
     } catch { /* storage may be blocked; the page works without it */ }
   }
@@ -22,12 +23,25 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORE));
       if (!saved) return;
+      if (Object.hasOwn(STRINGS, saved.lang)) lang = saved.lang;
       source.value = saved.text;
       $(saved.decode ? 'mode-decode' : 'mode-encode').checked = true;
       $('upper').checked = saved.upper;
       $('polish').checked = saved.polish;
       saved.keep.forEach((word) => keep.add(word));
     } catch { /* same as above */ }
+  }
+
+  function translate() {
+    const strings = STRINGS[lang];
+    document.documentElement.lang = lang;
+    document.title = strings.title;
+    document.querySelector('meta[name=description]').content = strings.description;
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = strings[el.dataset.i18n]; });
+    document.querySelectorAll('[data-i18n-label]').forEach((el) => el.setAttribute('aria-label', strings[el.dataset.i18nLabel]));
+    source.placeholder = strings[source.dataset.i18nPlaceholder];
+    document.querySelectorAll('[data-lang]').forEach((el) => el.setAttribute('aria-pressed', el.dataset.lang === lang));
+    $('copied').textContent = '';
   }
 
   function renderNumbers(numbers) {
@@ -38,7 +52,7 @@
       const kept = keep.has(word);
       chip.type = 'button';
       chip.dataset.word = word;
-      chip.textContent = kept ? `${word} zostaje liczbą` : `${word} = ${letters}`;
+      chip.textContent = kept ? `${word} ${STRINGS[lang].kept}` : `${word} = ${letters}`;
       chip.setAttribute('aria-pressed', kept);
       return chip;
     }));
@@ -69,9 +83,9 @@
     clearTimeout(copyTimer);
     try {
       await navigator.clipboard.writeText(result.textContent);
-      $('copied').textContent = 'Skopiowano';
+      $('copied').textContent = STRINGS[lang].copied;
     } catch {
-      $('copied').textContent = 'Nie udało się. Zaznacz tekst i skopiuj go ręcznie.';
+      $('copied').textContent = STRINGS[lang].copyFailed;
     }
     copyTimer = setTimeout(() => { $('copied').textContent = ''; }, 3000);
   }
@@ -105,6 +119,13 @@
     render();
   });
 
+  document.querySelectorAll('[data-lang]').forEach((button) => button.addEventListener('click', () => {
+    lang = button.dataset.lang;
+    translate();
+    render();
+  }));
+
   restore();
+  translate();
   render();
 }

@@ -1,22 +1,24 @@
-# Litery na cyfry
+# l33t-converter
 
-Strona, która zamienia litery na podobne do nich cyfry i odczytuje taki tekst z powrotem:
-`THE MEASURE` ↔ `7H3 M345UR3`.
+A page that swaps letters for look-alike digits and reads such text back:
+`THE MEASURE` ↔ `7H3 M345UR3`. Available in Polish and English.
 
 | A | B | E | G | I | O | S | T |
 |---|---|---|---|---|---|---|---|
 | 4 | 8 | 3 | 6 | 1 | 0 | 5 | 7 |
 
-## Zamiana cyfr na litery
+## Digits to letters
 
-- Ciąg cyfr zawierający 2 lub 9 (np. `2027`) zostaje liczbą, bo te cyfry nie mają litery.
-- Słowo złożone z samych cyfr jest niejednoznaczne (`15` to `IS` albo piętnaście). Domyślnie staje się słowem, a na stronie można je jednym kliknięciem zostawić jako liczbę.
-- Zamiana Ą, Ę, Ó, Ś jest domyślnie wyłączona, bo gubi znaki diakrytyczne.
+- A run of digits containing 2 or 9 (e.g. `2027`) stays a number, because those digits have no letter.
+- A word made only of digits is ambiguous (`15` is `IS` or fifteen). It becomes a word by default, and one click on the page keeps it as a number.
+- Converting Polish Ą, Ę, Ó, Ś is off by default, because it loses the diacritics.
 
-## Uruchomienie
+## Running
 
-Bez budowania i zależności: wystarczy otworzyć `index.html`. Testy: `node --test`.
+No build step or dependencies: open `index.html`. Tests: `node --test`.
+
+Interface texts for both languages are in `i18n.js`.
 
 ## GitHub Pages
 
-Settings → Pages → Deploy from a branch → `master`, katalog `/ (root)`.
+Settings → Pages → Deploy from a branch → `master`, folder `/ (root)`.
