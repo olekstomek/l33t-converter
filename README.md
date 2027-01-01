@@ -8,6 +8,8 @@ A small web page that swaps letters for look-alike digits (leetspeak) and reads 
 
 - Converts as you type, in both directions. Changing the direction moves the result into the input; changing back without editing restores your original text.
 - Copies the result with one click.
+- Copies a link that opens the page with the same text, options and result. The text sits after `#` in the address, so it never reaches the server, but anyone with the link can read it. Opening a link does not replace your own saved text until you change something.
+- Downloads the result as a PNG with the T-shirt print, drawn in the browser.
 - Turning off "Uppercase" leaves the case of unconverted letters as typed.
 - Available in Polish and English. The first visit follows the browser language.
 - Remembers your text and settings in the browser (`localStorage`). Nothing is sent to a server, but other pages on the same domain (such as other projects under the same `github.io` address) can read it. "Clear" removes the saved text.
