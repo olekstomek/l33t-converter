@@ -14,7 +14,7 @@
   let copyTimer;
   let lang = navigator.language.toLowerCase().startsWith('pl') ? 'pl' : 'en';
 
-  const options = () => `${$('upper').checked} ${$('polish').checked}`;
+  const options = () => ['upper', 'polish', 'extended'].map((id) => $(id).checked).join(' ');
   const setFlip = (words) => {
     flip.clear();
     words.forEach((word) => flip.add(word));
@@ -34,7 +34,7 @@
   function save() {
     try {
       localStorage.setItem(STORE, JSON.stringify(fromUrl ? { ...load(), lang } : {
-        lang, text: source.value, decode: decoding(), upper: $('upper').checked, polish: $('polish').checked, flip: currentFlip(), link,
+        lang, text: source.value, decode: decoding(), upper: $('upper').checked, polish: $('polish').checked, extended: $('extended').checked, flip: currentFlip(), link,
       }));
     } catch { /* same as above */ }
   }
@@ -50,6 +50,7 @@
     $(saved?.decode === true ? 'mode-decode' : 'mode-encode').checked = true;
     $('upper').checked = saved?.upper !== false;
     $('polish').checked = saved?.polish === true;
+    $('extended').checked = saved?.extended === true;
     setFlip(isWords(saved?.flip) ? saved.flip : []);
     link = isLink(saved?.link) ? saved.link : null;
   }
@@ -62,6 +63,7 @@
     const params = new URLSearchParams({ text: source.value });
     if (!$('upper').checked) params.set('upper', '0');
     if ($('polish').checked) params.set('polish', '1');
+    if ($('extended').checked) params.set('extended', '1');
     if (decoding()) currentFlip().forEach((word) => params.append('flip', word));
     params.set('mode', decoding() ? 'decode' : 'encode');
     return `${page()}#${params}`;
@@ -81,6 +83,7 @@
     $(params.get('mode') === 'decode' ? 'mode-decode' : 'mode-encode').checked = true;
     $('upper').checked = params.get('upper') !== '0';
     $('polish').checked = params.get('polish') === '1';
+    $('extended').checked = params.get('extended') === '1';
     setFlip(params.getAll('flip'));
   }
 
@@ -110,15 +113,40 @@
     if (focused) [...$('chips').children].find((chip) => chip.dataset.word === focused)?.focus();
   }
 
+  // Only letters turned into extended symbols have pieces longer than one character.
+  const split = (text) => Converter.split(text, { extended: $('extended').checked && !decoding() });
+
+  // The stylesheet keeps each symbol on one line. All of it sits in one element, because #result is a grid.
+  function renderResult(text) {
+    const print = document.createElement('span');
+    let plain = '';
+    split(text).forEach((piece) => {
+      if ([...piece].length === 1) {
+        plain += piece;
+        return;
+      }
+      const symbol = document.createElement('span');
+      symbol.className = 'symbol';
+      symbol.textContent = piece;
+      print.append(plain, symbol);
+      plain = '';
+    });
+    print.append(plain);
+    result.replaceChildren(print);
+  }
+
   function render() {
     const upper = $('upper').checked;
+    const extended = $('extended').checked;
     const converted = decoding()
-      ? Converter.decode(source.value, { upper, flip })
-      : { text: Converter.encode(source.value, { upper, polish: $('polish').checked }), numbers: new Map() };
-    result.textContent = converted.text;
+      ? Converter.decode(source.value, { upper, flip, extended })
+      : { text: Converter.encode(source.value, { upper, polish: $('polish').checked, extended }), numbers: new Map() };
+    renderResult(converted.text);
     result.classList.toggle('long', converted.text.length > 160);
     ['copy', 'share', 'download'].forEach((id) => { $(id).disabled = !converted.text; });
     $('polish-option').hidden = decoding();
+    $('key-basic').hidden = extended;
+    $('key-extended').hidden = !extended;
     numbers = converted.numbers;
     renderNumbers();
     save();
@@ -178,7 +206,7 @@
   }
 
   async function download() {
-    const canvas = Shirt.draw(result.textContent, document.querySelector('.shirt'));
+    const canvas = Shirt.draw(result.textContent, document.querySelector('.shirt'), split);
     const blob = canvas && await new Promise((resolve) => { canvas.toBlob(resolve); });
     if (!blob) {
       say('downloadFailed');
@@ -191,15 +219,17 @@
     setTimeout(() => URL.revokeObjectURL(anchor.href), 60000);
   }
 
-  $('pairs').replaceChildren(...Converter.PAIRS.map(([letter, digit]) => {
+  const listPairs = (pairs) => pairs.map(([letter, symbol]) => {
     const item = document.createElement('li');
     const from = document.createElement('span');
     const to = document.createElement('b');
     from.textContent = letter;
-    to.textContent = digit;
+    to.textContent = symbol;
     item.append(from, ' ', to);
     return item;
-  }));
+  });
+  $('pairs').replaceChildren(...listPairs(Converter.PAIRS));
+  $('pairs-extended').replaceChildren(...listPairs(Converter.EXTENDED_PAIRS));
 
   source.addEventListener('input', () => {
     link = null;
@@ -207,6 +237,7 @@
   });
   $('upper').addEventListener('change', update);
   $('polish').addEventListener('change', update);
+  $('extended').addEventListener('change', update);
   $('mode-encode').addEventListener('change', changeMode);
   $('mode-decode').addEventListener('change', changeMode);
   $('copy').addEventListener('click', copy);
