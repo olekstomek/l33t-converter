@@ -1,7 +1,18 @@
 # l33t-converter
 
-A page that swaps letters for look-alike digits and reads such text back:
-`THE MEASURE` ↔ `7H3 M345UR3`. Available in Polish and English.
+A small web page that swaps letters for look-alike digits (leetspeak) and reads such text back: `THE MEASURE` ↔ `7H3 M345UR3`.
+
+![The converter with a quote typed on the left and its digit version printed on a black T-shirt on the right](docs/screenshot.png)
+
+## Features
+
+- Converts as you type, in both directions. Changing the direction moves the result into the input.
+- Copies the result with one click.
+- Turning off "Uppercase" leaves the case of unconverted letters as typed.
+- Available in Polish and English. The first visit follows the browser language.
+- Remembers your text and settings in the browser. Nothing is sent to a server.
+
+## Mapping
 
 | A | B | E | G | I | O | S | T |
 |---|---|---|---|---|---|---|---|
@@ -22,3 +33,9 @@ Interface texts for both languages are in `i18n.js`.
 ## GitHub Pages
 
 Settings → Pages → Deploy from a branch → `master`, folder `/ (root)`.
+
+The page is then served at `https://olekstomek.github.io/l33t-converter/`.
+
+## Feedback
+
+Report problems in [Issues](https://github.com/olekstomek/l33t-converter/issues).
