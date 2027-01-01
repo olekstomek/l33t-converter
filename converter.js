@@ -1,25 +1,27 @@
 /* Pure conversion logic, shared by the page and the Node tests. */
 const Converter = (() => {
   const PAIRS = [['A', '4'], ['B', '8'], ['E', '3'], ['G', '6'], ['I', '1'], ['O', '0'], ['S', '5'], ['T', '7']];
-  const POLISH = { Ą: 'A', Ę: 'E', Ó: 'O', Ś: 'S' };
-  const toDigit = new Map(PAIRS);
-  const toLetter = new Map(PAIRS.map(([letter, digit]) => [digit, letter]));
+  /* Every letter has a symbol. No symbol is the beginning of another one, except C and U,
+     so text made of letters can always be read back. A new symbol must keep it that way. */
+  const EXTENDED_PAIRS = [
+    ['A', '4'], ['B', '|3'], ['C', '['], ['D', '|)'], ['E', '3'], ['F', '|='], ['G', '6'], ['H', '(-)'], ['I', '1'],
+    ['J', '_|'], ['K', '|<'], ['L', '|_'], ['M', '|\\/|'], ['N', '|\\|'], ['O', '0'], ['P', '|>'], ['Q', '(,)'], ['R', '|2'],
+    ['S', '5'], ['T', '7'], ['U', '[_]'], ['V', '\\/'], ['W', '\\^/'], ['X', '><'], ['Y', '`/'], ['Z', '2'],
+  ];
+  const POLISH = { Ą: 'A', Ć: 'C', Ę: 'E', Ł: 'L', Ń: 'N', Ó: 'O', Ś: 'S', Ź: 'Z', Ż: 'Z' };
 
-  function encode(text, { polish = false, upper = true } = {}) {
+  function encode(text, { polish = false, upper = true, extended = false } = {}) {
+    const { toSymbol } = extended ? EXTENDED : BASIC;
     const source = text.normalize('NFC');
     return [...(upper ? source.toUpperCase() : source)]
       .map((char) => {
         const key = char.toUpperCase();
-        return toDigit.get(polish ? POLISH[key] ?? key : key) ?? char;
+        return toSymbol.get(polish ? POLISH[key] ?? key : key) ?? char;
       })
       .join('');
   }
 
-  // A run of digits containing one without a letter (2 or 9) is a real number, e.g. 2027.
-  const decodeRun = (run) =>
-    [...run].every((digit) => toLetter.has(digit)) ? [...run].map((digit) => toLetter.get(digit)).join('') : run;
-
-  const WORD = /[\p{L}\p{M}\p{N}]+/gu;
+  const CHAR = String.raw`[\p{L}\p{M}\p{N}]`;
 
   // Dates, times and amounts. Kept narrow, so that 3.6. is still read as E.G.
   const WHOLE = String.raw`(?:\d{1,3}(?:[ \u00a0.,]\d{3}){1,4}|\d+)`;
@@ -31,19 +33,42 @@ const Converter = (() => {
     String.raw`${WHOLE}(?:[.,]\d{1,2})?[ \u00a0]?(?:zł|PLN|EUR|USD|GBP|[$€£%])`,
     String.raw`${WHOLE}[.,]\d{2}`,
   ].join('|');
-  const TOKEN = new RegExp(
-    String.raw`(?<![\p{L}\p{M}\p{N}]|\p{N}[.,:/])(?<formatted>${FORMATTED})(?![\p{L}\p{M}\p{N}]|[.,:/]\p{N})|${WORD.source}`, 'giu');
+
+  function alphabet(pairs) {
+    const toLetter = new Map(pairs.map(([letter, symbol]) => [symbol, letter]));
+    // Symbols other than digits, longest first, so that [_] is read as U and not as C.
+    const symbols = [...toLetter.keys()]
+      .filter((symbol) => !/^[0-9]$/.test(symbol))
+      .sort((a, b) => b.length - a.length)
+      .map((symbol) => symbol.replace(/[\\^|()[\]]/g, String.raw`\$&`));
+    const unit = [...symbols, CHAR].join('|');
+    return {
+      toSymbol: new Map(pairs),
+      toLetter,
+      coded: new RegExp([...symbols, '[0-9]+'].join('|'), 'g'),
+      word: new RegExp(`(?:${unit})+`, 'gu'),
+      token: new RegExp(
+        String.raw`(?<!${CHAR}|\p{N}[.,:/])(?<formatted>${FORMATTED})(?!${unit}|[.,:/]\p{N})|(?:${unit})+`, 'giu'),
+    };
+  }
+
+  const BASIC = alphabet(PAIRS);
+  const EXTENDED = alphabet(EXTENDED_PAIRS);
 
   /* Words made only of digits are ambiguous ("15" is IS or fifteen) and become
      words by default; dates, times and amounts stay numbers by default. Both are
      returned in `numbers`; list one in `flip` to get the opposite of its default. */
-  function decode(text, { upper = true, flip = new Set() } = {}) {
+  function decode(text, { upper = true, flip = new Set(), extended = false } = {}) {
+    const { toLetter, coded, word: WORD, token: TOKEN } = extended ? EXTENDED : BASIC;
     const source = text.normalize('NFC');
     const textIsLower = !upper && /\p{Ll}/u.test(source);
     const numbers = new Map();
+    // A run of digits containing one without a letter (9, and 2 in the basic alphabet) is a real number.
+    const decodeRun = (run) => toLetter.get(run)
+      ?? ([...run].every((digit) => toLetter.has(digit)) ? [...run].map((digit) => toLetter.get(digit)).join('') : run);
     const decodeWord = (word) => {
-      const lower = /^[0-9]+$/.test(word) ? textIsLower : !upper && /\p{Ll}/u.test(word);
-      return word.replace(/[0-9]+/g, (run) => (lower ? decodeRun(run).toLowerCase() : decodeRun(run)));
+      const lower = /\p{L}/u.test(word) ? !upper && /\p{Ll}/u.test(word) : textIsLower;
+      return word.replace(coded, (run) => (lower ? decodeRun(run).toLowerCase() : decodeRun(run)));
     };
     const result = source.replace(TOKEN, (token, ...args) => {
       const { formatted } = args.at(-1);
@@ -56,7 +81,7 @@ const Converter = (() => {
     return { text: upper ? result.toUpperCase() : result, numbers };
   }
 
-  return { PAIRS, encode, decode };
+  return { PAIRS, EXTENDED_PAIRS, encode, decode };
 })();
 
 if (typeof module !== 'undefined') module.exports = Converter;

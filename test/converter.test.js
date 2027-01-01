@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { encode, decode } = require('../converter.js');
+const { EXTENDED_PAIRS, encode, decode } = require('../converter.js');
 
 const PLAIN = 'THE MEASURE\nOF INTELLIGENCE\nIS THE ABILITY\nTO CHANGE.\n\nALBERT EINSTEIN';
 const PRINT = '7H3 M345UR3\n0F 1N73LL163NC3\n15 7H3 481L17Y\n70 CH4N63.\n\n4L83R7 31N5731N';
@@ -61,4 +61,41 @@ test('empty text, emoji and markup pass through', () => {
   assert.equal(encode(''), '');
   assert.equal(decode('').text, '');
   assert.equal(encode('<b>👋</b>'), '<8>👋</8>');
+});
+
+const extended = { extended: true };
+
+test('extended mode has a symbol for every letter', () => {
+  assert.equal(encode('Jack, whip my dog', extended), '_|4[|<, \\^/(-)1|> |\\/|`/ |)06');
+  assert.equal(encode('Żółć', extended), 'ŻÓŁĆ');
+  assert.equal(encode('Żółć', { ...extended, polish: true }), '20|_[');
+  assert.equal(EXTENDED_PAIRS.map(([letter]) => letter).join(''), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+});
+
+// If no symbol starts another, every sequence of letters has one reading. C and U are the
+// exception, safe because what follows [ in [_] is never a symbol: _] can't come from letters.
+test('extended symbols are unambiguous in any order', () => {
+  const overlaps = EXTENDED_PAIRS.flatMap(([a, x]) => EXTENDED_PAIRS.filter(([b, y]) => a !== b && y.startsWith(x)).map(([b]) => a + b));
+  assert.deepEqual(overlaps, ['CU']);
+  const letters = EXTENDED_PAIRS.map(([letter]) => letter);
+  for (const a of letters) for (const b of letters) for (const c of letters) {
+    const word = a + b + c;
+    assert.equal(decode(encode(word, extended), extended).text, word);
+  }
+});
+
+test('extended text with punctuation reads back', () => {
+  const text = 'PCHNĄĆ W TĘ ŁÓDŹ JEŻA (LUB OŚM) :( SKRZYŃ, FIG.\nQUICK BROWN FOX: E.SOD, B.SO, A/B - "C-)"!';
+  assert.equal(decode(encode(text, extended), extended).text, text);
+});
+
+test('extended mode reads 2 as Z and still keeps numbers', () => {
+  const { text, numbers } = decode('2 2027 1999 2027-01-15 10:45 15.00', { extended: true, flip: new Set(['2027']) });
+  assert.equal(text, 'Z 2027 1999 2027-01-15 10:45 15.00');
+  assert.deepEqual(numbers.get('2027'), { letters: 'ZOZT', kept: true });
+  assert.deepEqual([...decode('|22 1|)', extended).numbers], []);
+});
+
+test('basic mode leaves extended symbols alone', () => {
+  assert.equal(decode('|3 [_] (-)').text, '|E [_] (-)');
 });

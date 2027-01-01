@@ -34,7 +34,8 @@
       <textarea id="source" spellcheck="false" placeholder="Wpisz lub wklej tekst" data-i18n-placeholder="placeholder"></textarea>
       <div class="options">
         <label><input type="checkbox" id="upper" checked> <span data-i18n="upper">Wielkie litery</span></label>
-        <label id="polish-option"><input type="checkbox" id="polish"> <span data-i18n="polish">Zamieniaj też Ą, Ę, Ó, Ś</span></label>
+        <label id="polish-option"><input type="checkbox" id="polish"> <span data-i18n="polish">Zamieniaj też polskie litery (Ą jak A)</span></label>
+        <label><input type="checkbox" id="extended"> <span data-i18n="extended">Tryb rozszerzony (wszystkie litery)</span></label>
       </div>
       <div id="numbers" hidden>
         <p id="numbers-label" data-i18n="numbers">To może być liczba albo słowo. Kliknij, aby zmienić:</p>
@@ -56,8 +57,14 @@
 
   <section class="key">
     <h2 data-i18n="key">Co na co</h2>
-    <ul id="pairs"></ul>
-    <p data-i18n="rules">Pozostałe litery się nie zmieniają. Liczby z cyfrą 2 lub 9, na przykład 2027, zostają liczbami, bo te cyfry nie mają swojej litery. Daty, godziny i kwoty też zostają liczbami, dopóki ich nie klikniesz.</p>
+    <div id="key-basic">
+      <ul class="pairs" id="pairs"></ul>
+      <p data-i18n="rules">Pozostałe litery się nie zmieniają. Liczby z cyfrą 2 lub 9, na przykład 2027, zostają liczbami, bo te cyfry nie mają swojej litery. Daty, godziny i kwoty też zostają liczbami, dopóki ich nie klikniesz.</p>
+    </div>
+    <div id="key-extended" hidden>
+      <ul class="pairs" id="pairs-extended"></ul>
+      <p data-i18n="rulesExtended">W tym trybie każda litera ma swój znak. Liczby z cyfrą 9 zostają liczbami, ale 2 oznacza tu Z, więc 2027 zmieni się w litery, dopóki nie klikniesz, że to liczba. Daty, godziny i kwoty zostają liczbami. Zwykły nawias [ w tekście zostanie przy odczycie uznany za C.</p>
+    </div>
     <p data-i18n="storage">Tekst i ustawienia zapisują się tylko w tej przeglądarce i nie są nigdzie wysyłane. „Wyczyść” usuwa zapisany tekst. Gdy oglądasz tekst z linku, przywraca Twój. Skopiowany link zawiera Twój tekst, więc przeczyta go każdy, kto dostanie ten link.</p>
   </section>
 </main>

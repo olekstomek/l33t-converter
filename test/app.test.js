@@ -227,3 +227,21 @@ test('an address without text is ignored', () => {
   own.type('my own text');
   for (const hash of ['#', '#top', '#text=', '#%']) assert.equal(open(own.stored(), hash).input(), 'my own text', hash);
 });
+
+test('extended mode is off by default and is kept in storage and in a link', () => {
+  const page = open();
+  assert.equal(page.$('key-extended').hidden, true);
+  page.type('Zoo club');
+  assert.equal(page.result(), 'Z00 CLU8');
+  page.click('extended');
+  assert.equal(page.result(), '200 [|_[_]|3');
+  assert.equal(page.$('key-basic').hidden, true);
+  assert.equal(open(page.stored()).result(), page.result());
+  page.click('mode-decode');
+  page.chip('200').click();
+  assert.equal(page.result(), '200 CLUB');
+  assert.equal(open(undefined, page.copyLink()).result(), '200 CLUB');
+  page.click('mode-encode');
+  assert.equal(page.input(), 'Zoo club');
+  assert.equal(open(page.stored(), '#text=Bob&mode=encode').result(), '808');
+});
