@@ -47,6 +47,8 @@
       <output id="result" for="source" aria-live="off"></output>
       <div class="copy">
         <button type="button" id="copy" data-i18n="copy">Kopiuj wynik</button>
+        <button type="button" id="share" data-i18n="share">Kopiuj link</button>
+        <button type="button" id="download" data-i18n="download">Pobierz PNG</button>
         <span id="copied" role="status"></span>
       </div>
     </section>
@@ -56,11 +58,12 @@
     <h2 data-i18n="key">Co na co</h2>
     <ul id="pairs"></ul>
     <p data-i18n="rules">Pozostałe litery się nie zmieniają. Liczby z cyfrą 2 lub 9, na przykład 2027, zostają liczbami, bo te cyfry nie mają swojej litery. Daty, godziny i kwoty też zostają liczbami, dopóki ich nie klikniesz.</p>
-    <p data-i18n="storage">Tekst i ustawienia zapisują się tylko w tej przeglądarce i nie są nigdzie wysyłane. „Wyczyść” usuwa zapisany tekst.</p>
+    <p data-i18n="storage">Tekst i ustawienia zapisują się tylko w tej przeglądarce i nie są nigdzie wysyłane. „Wyczyść” usuwa zapisany tekst. Gdy oglądasz tekst z linku, przywraca Twój. Skopiowany link zawiera Twój tekst, więc przeczyta go każdy, kto dostanie ten link.</p>
   </section>
 </main>
 <script src="converter.js"></script>
 <script src="i18n.js"></script>
+<script src="shirt.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

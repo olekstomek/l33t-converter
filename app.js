@@ -8,6 +8,8 @@
   // Both sides of the last direction change, so that changing back restores the original text.
   // Editing the text drops it.
   let link = null;
+  // True while showing text from a link, which must not replace the reader's own saved text.
+  let fromUrl = false;
   let copyTimer;
   let lang = navigator.language.toLowerCase().startsWith('pl') ? 'pl' : 'en';
 
@@ -18,12 +20,19 @@
   };
   const decoding = () => $('mode-decode').checked;
 
+  function load() {
+    try {
+      return JSON.parse(localStorage.getItem(STORE));
+    } catch { /* storage may be blocked or broken; the page works without it */ }
+  }
+
+  // Text from a link is not saved, only the language.
   function save() {
     try {
-      localStorage.setItem(STORE, JSON.stringify({
+      localStorage.setItem(STORE, JSON.stringify(fromUrl ? { ...load(), lang } : {
         lang, text: source.value, decode: decoding(), upper: $('upper').checked, polish: $('polish').checked, flip: [...flip], link,
       }));
-    } catch { /* storage may be blocked; the page works without it */ }
+    } catch { /* same as above */ }
   }
 
   const isWords = (value) => Array.isArray(value) && value.every((word) => typeof word === 'string');
@@ -31,10 +40,7 @@
 
   // Stored data may be incomplete or come from another version, so every field is checked.
   function restore() {
-    let saved;
-    try {
-      saved = JSON.parse(localStorage.getItem(STORE));
-    } catch { /* same as above */ }
+    const saved = load();
     source.value = typeof saved?.text === 'string' ? saved.text : SAMPLE;
     if (Object.hasOwn(STRINGS, saved?.lang)) lang = saved.lang;
     $(saved?.decode === true ? 'mode-decode' : 'mode-encode').checked = true;
@@ -42,6 +48,31 @@
     $('polish').checked = saved?.polish === true;
     if (isWords(saved?.flip)) setFlip(saved.flip);
     if (isLink(saved?.link)) link = saved.link;
+  }
+
+  const page = () => location.href.split('#')[0];
+
+  // The part after # never reaches the server. `mode` goes last, because chat apps
+  // tend to cut punctuation off the end of a link and the text often ends with a dot.
+  function shareUrl() {
+    const params = new URLSearchParams({ text: source.value });
+    if (!$('upper').checked) params.set('upper', '0');
+    if ($('polish').checked) params.set('polish', '1');
+    if (decoding()) flip.forEach((word) => params.append('flip', word));
+    params.set('mode', decoding() ? 'decode' : 'encode');
+    return `${page()}#${params}`;
+  }
+
+  function openUrl() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (!params.get('text')) return;
+    fromUrl = true;
+    link = null;
+    source.value = params.get('text');
+    $(params.get('mode') === 'decode' ? 'mode-decode' : 'mode-encode').checked = true;
+    $('upper').checked = params.get('upper') !== '0';
+    $('polish').checked = params.get('polish') === '1';
+    setFlip(params.getAll('flip'));
   }
 
   function translate() {
@@ -77,10 +108,17 @@
       : { text: Converter.encode(source.value, { upper, polish: $('polish').checked }), numbers: new Map() };
     result.textContent = converted.text;
     result.classList.toggle('long', converted.text.length > 160);
-    $('copy').disabled = !converted.text;
+    ['copy', 'share', 'download'].forEach((id) => { $(id).disabled = !converted.text; });
     $('polish-option').hidden = decoding();
     renderNumbers(converted.numbers);
     save();
+  }
+
+  // After a change the address no longer matches the text, and a reload would bring the old one back.
+  function update() {
+    fromUrl = false;
+    if (location.hash) history.replaceState(null, '', page());
+    render();
   }
 
   /* Changing direction moves the result into the input. If that text is not edited,
@@ -100,18 +138,47 @@
       source.value = link.letters;
       flip.clear();
     }
-    render();
+    update();
+  }
+
+  function say(key) {
+    clearTimeout(copyTimer);
+    $('copied').textContent = STRINGS[lang][key];
+    copyTimer = setTimeout(() => { $('copied').textContent = ''; }, 3000);
   }
 
   async function copy() {
-    clearTimeout(copyTimer);
     try {
       await navigator.clipboard.writeText(result.textContent);
-      $('copied').textContent = STRINGS[lang].copied;
+      say('copied');
     } catch {
-      $('copied').textContent = STRINGS[lang].copyFailed;
+      say('copyFailed');
     }
-    copyTimer = setTimeout(() => { $('copied').textContent = ''; }, 3000);
+  }
+
+  async function share() {
+    const url = shareUrl();
+    try {
+      await navigator.clipboard.writeText(url);
+      say('shared');
+    } catch {
+      history.replaceState(null, '', url);
+      say('shareFailed');
+    }
+  }
+
+  async function download() {
+    const canvas = Shirt.draw(result.textContent, document.querySelector('.shirt'));
+    const blob = canvas && await new Promise((resolve) => { canvas.toBlob(resolve); });
+    if (!blob) {
+      say('downloadFailed');
+      return;
+    }
+    const anchor = document.createElement('a');
+    anchor.href = URL.createObjectURL(blob);
+    anchor.download = 'l33t.png';
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(anchor.href), 60000);
   }
 
   $('pairs').replaceChildren(...Converter.PAIRS.map(([letter, digit]) => {
@@ -126,25 +193,33 @@
 
   source.addEventListener('input', () => {
     link = null;
-    render();
+    update();
   });
-  $('upper').addEventListener('change', render);
-  $('polish').addEventListener('change', render);
+  $('upper').addEventListener('change', update);
+  $('polish').addEventListener('change', update);
   $('mode-encode').addEventListener('change', changeMode);
   $('mode-decode').addEventListener('change', changeMode);
   $('copy').addEventListener('click', copy);
+  $('share').addEventListener('click', share);
+  $('download').addEventListener('click', download);
+  window.addEventListener('hashchange', () => {
+    openUrl();
+    render();
+  });
   $('clear').addEventListener('click', () => {
     source.value = '';
     flip.clear();
     link = null;
-    render();
+    // Clearing text from a link brings back the reader's own text, if there is any.
+    if (fromUrl && typeof load()?.text === 'string') restore();
+    update();
     source.focus();
   });
   $('chips').addEventListener('click', (event) => {
     const word = event.target.dataset.word;
     if (!word) return;
     if (!flip.delete(word)) flip.add(word);
-    render();
+    update();
   });
 
   document.querySelectorAll('[data-lang]').forEach((button) => button.addEventListener('click', () => {
@@ -154,6 +229,7 @@
   }));
 
   restore();
+  openUrl();
   translate();
   render();
 }

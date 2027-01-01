@@ -6,12 +6,14 @@ const { JSDOM } = require('jsdom');
 
 const read = (file) => readFileSync(join(__dirname, '..', file), 'utf8');
 const html = read('index.html');
-const scripts = ['converter.js', 'i18n.js', 'app.js'].map(read).join('\n');
+const scripts = ['converter.js', 'i18n.js', 'shirt.js', 'app.js'].map(read).join('\n');
 const STORE = 'litery-na-cyfry';
 
-function open(stored) {
-  const { window } = new JSDOM(html, { url: 'https://example.test/', runScripts: 'outside-only' });
+function open(stored, hash = '') {
+  const { window } = new JSDOM(html, { url: `https://example.test/${hash}`, runScripts: 'outside-only' });
   if (stored !== undefined) window.localStorage.setItem(STORE, stored);
+  let copied;
+  window.navigator.clipboard = { writeText: async (text) => { copied = text; } };
   window.eval(scripts);
   const $ = (id) => window.document.getElementById(id);
   return {
@@ -24,6 +26,11 @@ function open(stored) {
     },
     input: () => $('source').value,
     result: () => $('result').textContent,
+    hash: () => window.location.hash,
+    copyLink: () => {
+      $('share').click();
+      return copied.slice(copied.indexOf('#'));
+    },
     stored: () => window.localStorage.getItem(STORE),
   };
 }
@@ -106,4 +113,76 @@ test('incomplete or broken stored data falls back to defaults', () => {
 
 test('the result is not announced on every keystroke', () => {
   assert.equal(open().$('result').getAttribute('aria-live'), 'off');
+});
+
+test('a link reproduces the text, options and number choices', () => {
+  const sender = open();
+  sender.click('mode-decode');
+  sender.click('upper');
+  sender.type('15 c475 & 70 d065 + 100%\n#zażółć 👋.');
+  sender.chip('15').click();
+  const reader = open(undefined, sender.copyLink());
+  assert.equal(reader.input(), sender.input());
+  assert.equal(reader.result(), sender.result());
+  assert.match(reader.result(), /^15 cats & to dogs/);
+
+  sender.click('mode-encode');
+  sender.click('polish');
+  sender.type('Mądrość');
+  assert.equal(open(undefined, sender.copyLink()).result(), sender.result());
+});
+
+test('a link does not end with punctuation that chat apps cut off', () => {
+  const page = open();
+  page.type('To change.');
+  assert.match(page.copyLink(), /\w$/);
+});
+
+test('opening a link keeps the saved text until something changes', () => {
+  const own = open();
+  own.type('my own text');
+  const page = open(own.stored(), '#text=Bob&mode=encode');
+  assert.equal(page.result(), '808');
+  assert.equal(page.stored(), own.stored());
+  page.type('Bobby');
+  assert.match(page.stored(), /Bobby/);
+  assert.equal(page.hash(), '');
+});
+
+test('the language chosen on a page opened from a link is remembered', () => {
+  const own = open();
+  own.type('my own text');
+  const page = open(own.stored(), '#text=Bob&mode=encode');
+  page.click('lang-pl');
+  const next = open(page.stored());
+  assert.equal(next.$('lang-pl').getAttribute('aria-pressed'), 'true');
+  assert.equal(next.input(), 'my own text');
+
+  const first = open(undefined, '#text=Bob&mode=encode');
+  first.click('lang-pl');
+  assert.equal(open(first.stored()).$('lang-pl').getAttribute('aria-pressed'), 'true');
+});
+
+test('clearing text from a link brings back own text, clearing again removes it', () => {
+  const own = open();
+  own.click('mode-decode');
+  own.type('15 c475');
+  own.chip('15').click();
+  const page = open(own.stored(), '#text=70&flip=70&mode=decode');
+  page.click('clear');
+  assert.equal(page.result(), own.result());
+  assert.equal(page.stored(), own.stored());
+  assert.equal(page.hash(), '');
+  page.click('clear');
+  assert.equal(page.input(), '');
+
+  const first = open(undefined, '#text=Bob&mode=encode');
+  first.click('clear');
+  assert.equal(first.input(), '');
+});
+
+test('an address without text is ignored', () => {
+  const own = open();
+  own.type('my own text');
+  for (const hash of ['#', '#top', '#text=', '#%']) assert.equal(open(own.stored(), hash).input(), 'my own text', hash);
 });
