@@ -35,13 +35,17 @@
     <section class="source">
       <div class="bar">
         <label for="source" data-i18n="source">Twój tekst</label>
-        <button type="button" id="clear" data-i18n="clear">Wyczyść</button>
+        <div class="actions">
+          <button type="button" id="sample" data-i18n="sample">Wstaw przykład</button>
+          <button type="button" id="clear" data-i18n="clear">Wyczyść</button>
+        </div>
       </div>
       <textarea id="source" spellcheck="false" placeholder="Wpisz lub wklej tekst" data-i18n-placeholder="placeholder"></textarea>
       <div class="options">
         <label><input type="checkbox" id="upper" checked> <span data-i18n="upper">Wielkie litery</span></label>
         <label id="polish-option"><input type="checkbox" id="polish"> <span data-i18n="polish">Zamieniaj też polskie litery (Ą jak A)</span></label>
         <label><input type="checkbox" id="extended"> <span data-i18n="extended">Tryb rozszerzony (wszystkie litery)</span></label>
+        <button type="button" id="reset" data-i18n="reset">Przywróć domyślne ustawienia</button>
       </div>
       <div id="numbers" hidden>
         <p id="numbers-label" data-i18n="numbers">To może być liczba albo słowo. Kliknij, aby zmienić:</p>

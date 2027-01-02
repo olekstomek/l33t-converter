@@ -257,3 +257,71 @@ test('every extended symbol in the result is kept on one line', () => {
   page.click('mode-decode');
   assert.deepEqual(symbols(), []);
 });
+
+test('the sample can be loaded again in both directions', () => {
+  const page = open();
+  const sample = page.input();
+  page.type('my own text');
+  page.click('sample');
+  assert.equal(page.input(), sample);
+  assert.doesNotMatch(page.stored(), /my own text/);
+
+  for (const extended of [false, true]) {
+    if (extended) page.click('extended');
+    page.click('mode-decode');
+    page.type('70');
+    page.chip('70').click();
+    page.click('sample');
+    assert.match(page.input(), /^7.*3 /);
+    assert.equal(page.result(), sample.toUpperCase());
+    page.click('mode-encode');
+    assert.equal(page.input(), sample);
+  }
+});
+
+test('restoring default settings keeps the text, direction and language', () => {
+  const page = open();
+  page.click('lang-pl');
+  page.click('mode-decode');
+  page.type('7h3 c47');
+  ['upper', 'polish', 'extended', 'reset'].forEach(page.click);
+  for (const at of [page, open(page.stored())]) {
+    assert.deepEqual(['upper', 'polish', 'extended'].map((id) => at.$(id).checked), [true, false, false]);
+    assert.equal(at.input(), '7h3 c47');
+    assert.equal(at.result(), 'THE CAT');
+    assert.equal(at.$('mode-decode').checked, true);
+    assert.equal(at.$('lang-pl').getAttribute('aria-pressed'), 'true');
+  }
+});
+
+test('restoring settings that are already default does not replace own text with text from a link', () => {
+  const own = open();
+  own.type('my own text');
+  const page = open(own.stored(), '#text=Bob&mode=encode');
+  page.click('reset');
+  assert.equal(page.stored(), own.stored());
+  assert.notEqual(page.hash(), '');
+});
+
+test('loading the sample over text from a link keeps the own saved text', () => {
+  const own = open();
+  own.type('my own text');
+  const sample = open().input();
+  const page = open(own.stored(), '#text=Bob&mode=encode');
+  page.click('sample');
+  assert.equal(page.input(), sample);
+  assert.equal(page.hash(), '');
+  assert.equal(page.stored(), own.stored());
+  page.click('clear');
+  assert.equal(page.input(), 'my own text');
+});
+
+test('restoring only the hidden Polish letters option does not replace own text with text from a link', () => {
+  const own = open();
+  own.type('my own text');
+  const page = open(own.stored(), '#text=808&polish=1&mode=decode');
+  page.click('reset');
+  assert.equal(page.$('polish').checked, false);
+  assert.equal(page.stored(), own.stored());
+  assert.notEqual(page.hash(), '');
+});
