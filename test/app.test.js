@@ -302,3 +302,26 @@ test('restoring settings that are already default does not replace own text with
   assert.equal(page.stored(), own.stored());
   assert.notEqual(page.hash(), '');
 });
+
+test('loading the sample over text from a link keeps the own saved text', () => {
+  const own = open();
+  own.type('my own text');
+  const sample = open().input();
+  const page = open(own.stored(), '#text=Bob&mode=encode');
+  page.click('sample');
+  assert.equal(page.input(), sample);
+  assert.equal(page.hash(), '');
+  assert.equal(page.stored(), own.stored());
+  page.click('clear');
+  assert.equal(page.input(), 'my own text');
+});
+
+test('restoring only the hidden Polish letters option does not replace own text with text from a link', () => {
+  const own = open();
+  own.type('my own text');
+  const page = open(own.stored(), '#text=808&polish=1&mode=decode');
+  page.click('reset');
+  assert.equal(page.$('polish').checked, false);
+  assert.equal(page.stored(), own.stored());
+  assert.notEqual(page.hash(), '');
+});

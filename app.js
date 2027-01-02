@@ -190,16 +190,18 @@
       source.value = Converter.encode(SAMPLE, { upper, polish, extended });
       link = { letters: SAMPLE, digits: source.value, flip: [], options: options() };
     }
-    update();
+    // Not update(): over text from a link, the sample must not replace the reader's own saved text.
+    if (location.hash) history.replaceState(null, '', page());
+    render();
   }
 
   // The defaults are the `checked` attributes in index.html. The text, direction and language stay.
   function resetOptions() {
     const changed = OPTIONS.map($).filter((box) => box.checked !== box.defaultChecked);
-    // With nothing to change, text from a link must not replace the reader's own.
-    if (!changed.length) return;
     changed.forEach((box) => { box.checked = box.defaultChecked; });
-    update();
+    // Without a visible change, text from a link must not replace the reader's own.
+    if (changed.some((box) => !box.closest('[hidden]'))) update();
+    else render();
   }
 
   function say(key) {
