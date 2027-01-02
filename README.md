@@ -12,6 +12,8 @@ A small web page that swaps letters for look-alike digits (leetspeak) and reads 
 - Copies a link that opens the page with the same text, options and result. The text sits after `#` in the address, so it never reaches the server, but anyone with the link can read it. Opening a link does not replace your own saved text until you change something, and "Clear" brings your own text back.
 - Downloads the result as a PNG with the T-shirt print, drawn in the browser.
 - Turning off "Uppercase" leaves the case of unconverted letters as typed.
+- "Load sample" puts the example quote back in the input, already converted when you are reading digits. It replaces the current text.
+- "Restore default settings" resets the three options under the input. The text, direction and language stay as they are.
 - Available in Polish and English. The first visit follows the browser language.
 - Remembers your text and settings in the browser (`localStorage`). Nothing is sent to a server, but other pages on the same domain (such as other projects under the same `github.io` address) can read it. "Clear" removes the saved text.
 

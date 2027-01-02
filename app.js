@@ -14,7 +14,8 @@
   let copyTimer;
   let lang = navigator.language.toLowerCase().startsWith('pl') ? 'pl' : 'en';
 
-  const options = () => ['upper', 'polish', 'extended'].map((id) => $(id).checked).join(' ');
+  const OPTIONS = ['upper', 'polish', 'extended'];
+  const options = () => OPTIONS.map((id) => $(id).checked).join(' ');
   const setFlip = (words) => {
     flip.clear();
     words.forEach((word) => flip.add(word));
@@ -179,6 +180,28 @@
     update();
   }
 
+  // When reading digits, the sample comes already converted, with its letters kept for changing direction.
+  function loadSample() {
+    flip.clear();
+    link = null;
+    source.value = SAMPLE;
+    if (decoding()) {
+      const [upper, polish, extended] = OPTIONS.map((id) => $(id).checked);
+      source.value = Converter.encode(SAMPLE, { upper, polish, extended });
+      link = { letters: SAMPLE, digits: source.value, flip: [], options: options() };
+    }
+    update();
+  }
+
+  // The defaults are the `checked` attributes in index.html. The text, direction and language stay.
+  function resetOptions() {
+    const changed = OPTIONS.map($).filter((box) => box.checked !== box.defaultChecked);
+    // With nothing to change, text from a link must not replace the reader's own.
+    if (!changed.length) return;
+    changed.forEach((box) => { box.checked = box.defaultChecked; });
+    update();
+  }
+
   function say(key) {
     clearTimeout(copyTimer);
     $('copied').textContent = STRINGS[lang][key];
@@ -235,9 +258,9 @@
     link = null;
     update();
   });
-  $('upper').addEventListener('change', update);
-  $('polish').addEventListener('change', update);
-  $('extended').addEventListener('change', update);
+  OPTIONS.forEach((id) => $(id).addEventListener('change', update));
+  $('reset').addEventListener('click', resetOptions);
+  $('sample').addEventListener('click', loadSample);
   $('mode-encode').addEventListener('change', changeMode);
   $('mode-decode').addEventListener('change', changeMode);
   $('copy').addEventListener('click', copy);
